@@ -234,6 +234,32 @@ jobs:
           VERANO=0
           if [[ ! "$JORNADA" < "$INI_V" ]] && [[ "$JORNADA" < "$FIN_V" ]]; then VERANO=1; fi
           echo "Jornada $JORNADA (dia $DIA_SEM de la semana; horario de verano: $VERANO)."
+
+          # LO QUE SOLO CORRE CON PARTIDOS (1-dic-2026, Cesar: «como estamos en invierno y no tenemos partidos puedes
+          # quitar las capturas y que se activen automaticamente cuando empiece la temporada… minimizar y maximizar el
+          # sistema para invierno y para cuando empiece la temporada 2027»). Las capturas de precios corrian tambien sin
+          # partidos: en noviembre, 298 minutos del repo privado del motor (de 2.000 al mes). El reloj pregunta a MLB
+          # cuantos partidos que se ANALIZAN (temporada y postemporada: R, F, D, L y W, los TIPOS de
+          # src/vivo/temporada.py) hay hoy y hubo en los 7 dias anteriores:
+          #   - las capturas, solo con partidos HOY;
+          #   - el recolector de Kalshi y el resumen de la semana, solo con partidos en esos 7 dias;
+          #   - las redes de cada dia: con partidos en esos 7 dias, cada dia; si no (el invierno), martes y viernes;
+          #   - el refresco del Modelo sin plan, solo con partidos hoy.
+          # Con el primer partido de la temporada vuelve todo SOLO. SI MLB NO CONTESTA, se lanza todo como siempre: un dia
+          # sin capturas por un fallo de red costaria mas que unos minutos. El dashboard lee estas tres listas
+          # (control.py, horarios()).
+          SOLO_CON_PARTIDOS_HOY="cierre-captura.yml"
+          SOLO_CON_PARTIDOS_SEMANA="recolector redes-semana"
+          REDES_SIN_PARTIDOS="2 5"
+          partidos() {   # $1 desde, $2 hasta (AAAA-MM-DD): cuantos se analizan; vacio si MLB no contesta
+            curl -sfL --retry 2 --max-time 20 \
+              "https://statsapi.mlb.com/api/v1/schedule?sportId=1&gameType=R,F,D,L,W&fields=totalGames&startDate=$1&endDate=$2" \
+              2>/dev/null | grep -oE '"totalGames" *: *[0-9]+' | grep -oE '[0-9]+$' || true
+          }
+          hay() { [ -z "$1" ] || [ "$1" -gt 0 ]; }      # sin respuesta de MLB cuenta como «si»
+          PARTIDOS_HOY=$(partidos "$JORNADA" "$JORNADA")
+          PARTIDOS_SEMANA=$(partidos "$(date -u -d "$JORNADA -7 days" +%F)" "$(date -u -d "$JORNADA -1 day" +%F)")
+          echo "Partidos que se analizan: hoy ${PARTIDOS_HOY:-? (MLB no contesta: se lanza todo)}; en los 7 dias anteriores, ${PARTIDOS_SEMANA:-?}."
           PLAN_URL="https://raw.githubusercontent.com/$REPO_WEB/master/data/plan_tandas_${JORNADA}.json"
           # Hasta el 1080 desde el 18-sep: mas alla del 780 no hay tandas, solo los
           # avisos de resultados (data/avisos_res_<fecha>.json, ver mas abajo). El 790
@@ -500,6 +526,18 @@ jobs:
               correo-verano)   if [ "$DIA_SEM" != "1" ] || [ "$VERANO" != "1" ]; then continue; fi ;;
               correo-invierno) if [ "$DIA_SEM" != "1" ] || [ "$VERANO" != "0" ]; then continue; fi ;;
             esac
+            # SOLO CON PARTIDOS (1-dic-2026, ver arriba): sin ellos no se lanza; MLB sin contestar cuenta como «si».
+            case " $SOLO_CON_PARTIDOS_HOY " in *" $WF "*)
+              hay "$PARTIDOS_HOY" || { echo "  $WF (minuto $MIN): hoy no hay partidos, no se lanza"; continue; } ;;
+            esac
+            case " $SOLO_CON_PARTIDOS_SEMANA " in *" $WF "*)
+              hay "$PARTIDOS_SEMANA" || { echo "  $WF (minuto $MIN): sin partidos en 7 dias, no se lanza"; continue; } ;;
+            esac
+            if [ "$WF" = "redes-dia" ] && ! hay "$PARTIDOS_SEMANA"; then
+              case " $REDES_SIN_PARTIDOS " in *" $DIA_SEM "*) ;; *)
+                echo "  redes-dia: sin partidos en 7 dias y hoy no le toca (solo martes y viernes), no se lanza"; continue ;;
+              esac
+            fi
 
             OBJ=$((ANCLA + MIN * 60))
             AHORA=$(date +%s)
@@ -562,7 +600,9 @@ jobs:
                 # SIN PLAN (o un plan sin refrescos): el LAB a sus horas de siempre.
                 case " 140 320 500 680 " in
                   *" $MIN "*)
-                    disparar lab-refresh.yml '{"ref":"main"}' "lab-refresh.yml (sin plan, minuto $MIN)" ;;
+                    if hay "$PARTIDOS_HOY"; then
+                      disparar lab-refresh.yml '{"ref":"main"}' "lab-refresh.yml (sin plan, minuto $MIN)"
+                    fi ;;
                 esac
               fi
               # LOS RESULTADOS AL CELULAR (18-sep-2026, Plan Web §4). La tanda deja en
