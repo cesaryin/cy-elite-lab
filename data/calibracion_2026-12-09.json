@@ -1178,8 +1178,13 @@
    "minimo": 1,
    "estado": "sin muestra",
    "n": 0,
-   "texto": "todavía sin plan de hoy",
-   "datos": null,
+   "texto": "0 tanda(s), 0 partido(s) analizados",
+   "datos": {
+    "tandas": 0,
+    "analizados": 0,
+    "sin_tanda": [],
+    "sin_hora": []
+   },
    "alarma": null
   },
   {
@@ -1206,13 +1211,13 @@
    "pregunta": "¿Llega la API de Claude a fin de mes sin pasar el límite?",
    "minimo": 1,
    "estado": "medida",
-   "n": 8,
+   "n": 9,
    "texto": "0.04 $ este mes · al ritmo de los 7 días anteriores (0.03 $), 0.15 $ a fin de mes · el límite, 50 $",
    "datos": {
     "mes": 0.04,
-    "llamadas": 16,
+    "llamadas": 18,
     "sin_precio": 0,
-    "dias": 8,
+    "dias": 9,
     "por_pieza": {
      "traductor": 0.04
     },
@@ -1224,7 +1229,8 @@
      "2026-12-05": 0.0,
      "2026-12-06": 0.0,
      "2026-12-07": 0.0,
-     "2026-12-08": 0.0
+     "2026-12-08": 0.0,
+     "2026-12-09": 0.0
     },
     "semana": 0.03,
     "prevision": 0.15,
