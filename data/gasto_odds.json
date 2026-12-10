@@ -1,11 +1,4 @@
 {
- "2026-10-01": {
-  "detalle": {
-   "consenso": 6,
-   "extras": 1
-  },
-  "total": 7
- },
  "2026-10-02": {
   "detalle": {
    "consenso": 15
@@ -352,6 +345,10 @@
   "total": 0
  },
  "2026-12-09": {
+  "detalle": {},
+  "total": 0
+ },
+ "2026-12-10": {
   "detalle": {},
   "total": 0
  }

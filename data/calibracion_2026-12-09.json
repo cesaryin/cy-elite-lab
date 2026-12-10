@@ -1194,11 +1194,11 @@
    "minimo": 1,
    "estado": "medida",
    "n": 500,
-   "texto": "500 creditos · el tope de hoy son 21 · 23 dias hasta el reinicio",
+   "texto": "500 creditos · el tope de hoy son 22 · 22 dias hasta el reinicio",
    "datos": {
     "creditos": 500,
-    "tope_hoy": 21,
-    "dias": 23,
+    "tope_hoy": 22,
+    "dias": 22,
     "gasto_ayer": 0,
     "detalle_ayer": {},
     "gasto_hoy": 0
